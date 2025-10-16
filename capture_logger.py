@@ -26,7 +26,7 @@ def iso_ts(ts=None):
     if ts is None:
         dt = datetime.now(timezone.utc)
     else:
-        dt = datetime.fromtimestamp(ts, timezone.utc)
+        dt = datetime.fromtimestamp(float(ts), timezone.utc)
     return dt.isoformat(timespec='microseconds').replace('+00:00','Z')
 
 def extract_packet_info_scapy(pkt):
