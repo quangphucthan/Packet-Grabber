@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 import signal
+import os
 from datetime import datetime, timezone
 
 # Try scapy first (recommended)
@@ -160,11 +161,16 @@ def main():
     group.add_argument("--pcap", help="Read packets from pcap/pcapng file")
     group.add_argument("--live", action='store_true', help="Capture live from interface")
     parser.add_argument("-i", "--interface", help="Interface for live capture (required with --live)")
-    parser.add_argument("--out", default="capture_log.jsonl", help="Output JSONL file")
+    parser.add_argument("--out", default="outputs/capture_log.jsonl", help="Output JSONL file")
     parser.add_argument("--overwrite", action='store_true', help="Overwrite output file")
     parser.add_argument("--raw", action='store_true', help="Include raw packet hex (can be large)")
     parser.add_argument("--flush-every", type=int, default=50, help="Flush every N packets")
     args = parser.parse_args()
+
+    # Ensure outputs directory exists
+    output_dir = os.path.dirname(args.out)
+    if output_dir and not os.path.exists(output_dir):
+        os.makedirs(output_dir)
 
     signal.signal(signal.SIGINT, graceful_shutdown)
 
