@@ -209,3 +209,7 @@ __marimo__/
 ## JSON file
 *.json
 *.jsonl
+
+## Tests and Outputs folders
+tests/
+outputs/
