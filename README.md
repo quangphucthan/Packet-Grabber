@@ -140,20 +140,21 @@ python capture_logger.py --live --interface en0 --out http_capture.jsonl
 python capture_logger.py --pcap basic_http.pcapng --out detailed_capture.jsonl --raw
 ```
 
-## Sample Files
+## Known Limitations & Troubleshooting
 
 The repository includes example PCAP files:
 
-- `tests/basic_http.pcapng`: Contains basic HTTP traffic examples
-- `tests/dns_examples.pcapng`: Contains DNS query/response examples
+- Privilege Errors in Live Mode: If you see a "Permission Denied" or similar error when using `--live`, it is because live packet sniffing requires `administrator/root` privileges. Please run the command again with sudo.
+
+- Malformed Packets: The script is designed to skip malformed packets and log a warning to standard error rather than crashing. If you see missing packets in your output, check the console for these warnings.
+
+- Live Capture Not Possible: If you cannot run live capture on your system, the offline `--pcap` mode provides full functionality, and you can capture through Wireshark then run the script.
 
 ## Requirements
 
 See `requirements.txt` for all dependencies. Key packages:
 
 - **scapy**: Packet manipulation library (required)
-- **fastapi**: (optional, for future extensions)
-- **pandas**: (optional, for data analysis)
 
 ## Notes
 
