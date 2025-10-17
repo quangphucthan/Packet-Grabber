@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 import signal
+import os
 from datetime import datetime, timezone
 
 # Try scapy first (recommended)
@@ -26,7 +27,7 @@ def iso_ts(ts=None):
     if ts is None:
         dt = datetime.now(timezone.utc)
     else:
-        dt = datetime.fromtimestamp(ts, timezone.utc)
+        dt = datetime.fromtimestamp(float(ts), timezone.utc)
     return dt.isoformat(timespec='microseconds').replace('+00:00','Z')
 
 def extract_packet_info_scapy(pkt):
@@ -132,6 +133,17 @@ def graceful_shutdown(signum, frame):
     print("\nReceived shutdown signal. Exiting gracefully...", flush=True)
     SHUTDOWN = True
 
+# Printing to output directory
+def ensure_output_path(out_path):
+    dirpath = os.path.dirname(out_path)
+    if not dirpath:
+        dirpath = "output"
+        os.makedirs(dirpath, exist_ok=True)
+        return os.path.join(dirpath, os.path.basename(out_path))
+    else:
+        os.makedirs(dirpath, exist_ok=True)
+        return out_path
+
 def run_pcap_mode(pcapfile, out_path, args):
     if not SCAPY_AVAILABLE:
         if PYSHARK_AVAILABLE:
@@ -140,16 +152,18 @@ def run_pcap_mode(pcapfile, out_path, args):
         else:
             raise RuntimeError("Scapy is required for pcap mode. Install scapy via pip.")
     packets = rdpcap(pcapfile)
-    with open(out_path, "a" if not args.overwrite else "w") as fh:
+    final_out = ensure_output_path(out_path)
+    with open(final_out, "a" if not args.overwrite else "w") as fh:
         for pkt in packets:
             handle_packet(pkt, fh, args)
-    print(f"Wrote {PACKET_COUNT} packets to {out_path}")
+    print(f"Wrote {PACKET_COUNT} packets to {final_out}")
 
 def run_live_mode(interface, out_path, args):
     if not SCAPY_AVAILABLE:
         raise RuntimeError("Scapy required for live capture.")
     print(f"Starting live capture on {interface} (Ctrl+C to stop)")
-    with open(out_path, "a" if not args.overwrite else "w") as fh:
+    final_out = ensure_output_path(out_path)
+    with open(final_out, "a" if not args.overwrite else "w") as fh:
         # sniff with a callback
         sniff(iface=interface, prn=lambda p: handle_packet(p, fh, args),
               store=False, stop_filter=lambda x: SHUTDOWN)
@@ -160,11 +174,23 @@ def main():
     group.add_argument("--pcap", help="Read packets from pcap/pcapng file")
     group.add_argument("--live", action='store_true', help="Capture live from interface")
     parser.add_argument("-i", "--interface", help="Interface for live capture (required with --live)")
-    parser.add_argument("--out", default="capture_log.jsonl", help="Output JSONL file")
+    
+    ## Output options to create a folder automatically (currently writing to JSONL)
+    parser.add_argument("--out", default="output/capture_log.jsonl", help="Output JSONL file")
+    
     parser.add_argument("--overwrite", action='store_true', help="Overwrite output file")
     parser.add_argument("--raw", action='store_true', help="Include raw packet hex (can be large)")
     parser.add_argument("--flush-every", type=int, default=50, help="Flush every N packets")
     args = parser.parse_args()
+
+    # Ensure output directory exists and automatically create it if needed
+    output_dir = os.path.dirname(args.out)
+    if output_dir:  # Only create if there's a directory component
+        try:
+            os.makedirs(output_dir, exist_ok=True)
+        except Exception as e:
+            print(f"Error creating output directory {output_dir}: {e}", flush=True)
+            return
 
     signal.signal(signal.SIGINT, graceful_shutdown)
 
