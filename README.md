@@ -21,7 +21,7 @@ A Python program that captures network traffic (or reads a `.pcap`/`.pcapng` fil
 
 ### Prerequisites
 
-- Python 3.6+
+- Python 3.12+
 - `scapy` library (required for packet capture and pcap reading)
 
 ### Setup
